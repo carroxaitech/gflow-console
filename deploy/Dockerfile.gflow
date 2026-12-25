@@ -1,0 +1,31 @@
+# gflow serve image (upstream ffroliva/gflow-cli v0.122.0, container recipe):
+# real Google Chrome (arch follows the host) + Xvfb entrypoint + CJK fonts + X11 clipboard sync.
+# Build context: the deploy/ directory of this repository.
+FROM python:3.14-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    GFLOW_CLI_UPDATE_CHECK=false \
+    GFLOW_CLI_HOME=/data/gflow \
+    LANG=C.UTF-8
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      xvfb xauth x11vnc novnc autocutsel xclip ca-certificates curl gnupg \
+      fontconfig fonts-noto-cjk fonts-noto-color-emoji fonts-liberation \
+ && curl -fsSL https://dl.google.com/linux/linux_signing_key.pub \
+      | gpg --dearmor -o /usr/share/keyrings/google-chrome.gpg \
+ && echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/google-chrome.gpg] https://dl.google.com/linux/chrome/deb/ stable main" \
+      > /etc/apt/sources.list.d/google-chrome.list \
+ && apt-get update && apt-get install -y --no-install-recommends google-chrome-stable \
+ && fc-cache -f \
+ && rm -rf /var/lib/apt/lists/*
+
+ARG GFLOW_VERSION=0.122.0
+RUN pip install --no-cache-dir "gflow-cli[chain,tts]==${GFLOW_VERSION}" websockets
+
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+VOLUME ["/data"]
+WORKDIR /data
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["gflow", "--help"]

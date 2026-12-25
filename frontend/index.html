@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>gflow 管理台</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%2338bdf8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpath d='M16 6l9 5v10l-9 5-9-5V11l9-5zm0 10l9-5m-9 5v10m0-10L7 11' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E"
+  />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("gflow_theme");
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/css/tokens.css?v=0.5.0" />
+  <link rel="stylesheet" href="/static/css/base.css?v=0.5.0" />
+  <link rel="stylesheet" href="/static/css/layout.css?v=0.5.0" />
+  <link rel="stylesheet" href="/static/css/components.css?v=0.5.0" />
+</head>
+<body>
+  <!-- 登录视图 -->
+  <div id="login-view" class="login-wrap" hidden>
+    <div class="login-bg-glow" aria-hidden="true"></div>
+    <form id="login-form" class="login-card" autocomplete="on">
+      <div class="login-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
+            <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
+          </svg>
+        </div>
+        <div>
+          <h1>gflow 管理台</h1>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="login-password">管理员密码</label>
+        <div class="input-with-action">
+          <input
+            id="login-password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            placeholder="请输入管理员密码"
+            required
+          />
+          <button type="button" id="toggle-pwd-btn" class="icon-btn" title="显示或隐藏密码" aria-label="显示或隐藏密码"></button>
+        </div>
+      </div>
+
+      <div id="login-error" class="alert alert-danger" hidden></div>
+
+      <button type="submit" id="login-submit" class="btn btn-primary btn-lg btn-block">
+        登录控制台
+      </button>
+
+      <div class="login-foot">
+        <span>gflow-console</span>
+        <button type="button" class="link-btn" id="login-theme-toggle">切换主题</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 主应用视图（精简 4 核心入口） -->
+  <div id="app-view" class="app-shell" hidden>
+    <div id="sidebar-overlay" class="sidebar-overlay" hidden></div>
+
+    <aside id="sidebar" class="sidebar" aria-label="主导航">
+      <div class="sidebar-head">
+        <div class="brand-mark sm" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
+            <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name">gflow 管理台</div>
+          <div class="brand-meta" id="brand-version">v0.5.0</div>
+        </div>
+      </div>
+
+      <nav id="nav" class="sidebar-nav">
+        <button data-section="accounts" class="nav-item active">
+          <span class="nav-icon" data-icon="users"></span>
+          <span class="nav-label">账号与模型</span>
+          <span id="nav-accounts-badge" class="nav-pill" hidden>0</span>
+        </button>
+        <button data-section="mcp" class="nav-item">
+          <span class="nav-icon" data-icon="terminal"></span>
+          <span class="nav-label">MCP 接入</span>
+        </button>
+        <button data-section="canvas" class="nav-item">
+          <span class="nav-icon" data-icon="sparkles"></span>
+          <span class="nav-label">创作画布</span>
+          <span id="nav-gen-dot" class="pulse-dot" hidden title="有任务正在生成"></span>
+        </button>
+        <button data-section="gateway" class="nav-item">
+          <span class="nav-icon" data-icon="key"></span>
+          <span class="nav-label">API 网关</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <button id="logout-btn" class="btn btn-ghost btn-block sidebar-logout">
+          <span class="btn-icon" data-icon="logout"></span>
+          <span>退出登录</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="app-body">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobile-menu-btn" class="icon-btn mobile-only" aria-label="打开菜单"></button>
+          <div>
+            <h1 id="topbar-title" class="topbar-title">账号与模型</h1>
+            <p id="topbar-subtitle" class="topbar-subtitle" hidden></p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button id="running-job-pill" class="job-pill" hidden title="点击回到创作画布查看进度">
+            <span class="spinner sm"></span>
+            <span id="running-job-text">生成中…</span>
+          </button>
+          <button id="topbar-refresh" class="btn btn-subtle btn-sm" title="刷新当前页面数据">
+            <span class="btn-icon" data-icon="refresh"></span>
+            <span class="hide-xs">刷新</span>
+          </button>
+          <button id="theme-toggle" class="icon-btn" title="切换深色 / 浅色主题" aria-label="切换主题"></button>
+        </div>
+      </header>
+
+      <main id="main" class="main-canvas"></main>
+    </div>
+
+    <!-- 右下角低调的上游服务状态与重启悬浮胶囊 -->
+    <div id="service-fab" class="service-fab" title="上游 gflow serve 服务状态">
+      <span class="status-dot" id="service-fab-dot"></span>
+      <span id="service-fab-text" class="service-fab-text">检测服务…</span>
+      <button type="button" id="service-fab-restart" class="service-fab-btn" title="重启上游 gflow 服务">
+        重启上游
+      </button>
+    </div>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="lightbox-root"></div>
+  <div id="toast-root" aria-live="polite"></div>
+
+  <script type="module" src="/static/js/main.js?v=0.5.5"></script>
+</body>
+</html>

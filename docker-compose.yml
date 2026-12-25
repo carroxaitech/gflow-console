@@ -1,0 +1,61 @@
+# gflow-console deployment.
+#
+# Prerequisite: a running upstream `gflow serve` (see deploy/Dockerfile.gflow)
+# reachable at UPSTREAM_MCP_URL, with its profile volume and the shared
+# input/output directories also mounted here:
+#   GFLOW_AUTH_HOST_DIR  -> /data          (upstream GFLOW_CLI_HOME parent)
+#   SHARED_IN_HOST_DIR   -> /data/shared-in   (reference uploads)
+#   SHARED_OUT_HOST_DIR  -> /data/shared-out  (generated files)
+# The Docker socket is used only to start one-off sign-in/confirm
+# containers and to restart the serve container.
+# WARNING: mounting docker.sock is effectively host-root. This console
+# is designed for a single-admin personal server; do not expose it to
+# untrusted administrators.
+services:
+  console:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: gflow-console:local
+    container_name: gflow-console
+    restart: unless-stopped
+    # Non-root (matches the host ubuntu uid) + sandbox allowances so
+    # Chrome launches by local CLI probes can start their sandbox.
+    user: "1001:1001"
+    group_add:
+      - "${DOCKER_GID:-989}"
+    cap_add:
+      - SYS_ADMIN
+    security_opt:
+      - seccomp=unconfined
+      - apparmor=unconfined
+    env_file:
+      - .env
+    shm_size: "1gb"
+    environment:
+      HOME: /tmp
+      UPSTREAM_MCP_URL: ${UPSTREAM_MCP_URL:-http://gflow-app-serve-1:8000/mcp}
+      GFLOW_IMAGE: ${GFLOW_IMAGE:-gflow-cli:local}
+      GFLOW_SERVE_CONTAINER: ${GFLOW_SERVE_CONTAINER:-gflow-app-serve-1}
+      DOCKER_NETWORK: ${DOCKER_NETWORK:-gflow-app_default}
+      GFLOW_AUTH_HOST_DIR: ${GFLOW_AUTH_HOST_DIR:-/data/gflow-app/auth}
+      GFLOW_DEPLOY_HOST_DIR: ${GFLOW_DEPLOY_HOST_DIR:-/data/gflow-console/deploy}
+      SHARED_IN_HOST_DIR: ${SHARED_IN_HOST_DIR:-/data/gflow-app/shared-in}
+      SHARED_OUT_HOST_DIR: ${SHARED_OUT_HOST_DIR:-/data/gflow-app/shared-out}
+    ports:
+      - "127.0.0.1:${CONSOLE_PORT:-8010}:8010"
+    networks:
+      - gflow-net
+    volumes:
+      - ${GFLOW_AUTH_HOST_DIR:-/data/gflow-app/auth}:/data
+      - ${SHARED_IN_HOST_DIR:-/data/gflow-app/shared-in}:/data/shared-in
+      - ${SHARED_OUT_HOST_DIR:-/data/gflow-app/shared-out}:/data/shared-out
+      - /var/run/docker.sock:/var/run/docker.sock
+
+# The console talks to the upstream serve container directly over the
+# shared Docker network (by container name), not via the host loopback
+# port, which is bound to 127.0.0.1 only.
+networks:
+  gflow-net:
+    external: true
+    name: ${DOCKER_NETWORK:-gflow-app_default}
