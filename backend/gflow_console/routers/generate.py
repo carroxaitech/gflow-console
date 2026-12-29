@@ -57,7 +57,8 @@ async def mcp_call(body: McpCallBody) -> Any:
                 body.tool, pool_args, pinned_profile=pinned or None
             )
             return result
-        return await mcp_client.call_tool(body.tool, call_args)
+        res = await mcp_client.call_tool(body.tool, call_args)
+        return await media.rename_generated_outputs(body.tool, call_args, res)
 
     try:
         return await _invoke(args)

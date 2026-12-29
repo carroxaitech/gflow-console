@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "gflow-console"
-version = "0.5.0"
+version = "0.6.1"
 description = "Web management console for the gflow-cli Google Flow MCP service. Does not modify upstream code; talks to it over MCP, the local CLI, and shared directories."
 readme = "README.md"
 requires-python = ">=3.11"

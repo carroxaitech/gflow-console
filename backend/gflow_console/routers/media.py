@@ -34,3 +34,16 @@ async def media_file(
     if download:
         return FileResponse(target, filename=target.name, headers=headers)
     return FileResponse(target, headers=headers)
+
+
+@router.delete("/media/file")
+async def delete_media_file(rel: str = Query(..., min_length=1)) -> dict[str, Any]:
+    try:
+        name = await media.delete_output_file(rel)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="文件不存在或已被删除") from exc
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail=f"删除文件失败：{exc}") from exc
+    return {"ok": True, "rel": rel, "name": name}

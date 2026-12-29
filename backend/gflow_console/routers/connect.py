@@ -29,13 +29,40 @@ def resolve_public_origin(request: Request) -> str:
     return f"{proto}://{host}".rstrip("/")
 
 
+_UNOFFERED_FLOW_MODELS = {
+    "veo_3_1_lite_lower_priority",
+    "veo-lite-lp",
+    "veo_lite_lp",
+}
+
+
+def _is_flow_model_usable(item: dict[str, Any]) -> bool:
+    providers = item.get("providers")
+    if isinstance(providers, list) and providers and "flow" not in providers:
+        return False
+    retires_on = item.get("retires_on")
+    if isinstance(retires_on, str) and retires_on:
+        from datetime import date
+        try:
+            if date.fromisoformat(retires_on) < date.today():
+                return False
+        except ValueError:
+            pass
+    names = [str(item.get("name") or "").lower()]
+    if isinstance(item.get("aliases"), list):
+        names.extend(str(a).lower() for a in item["aliases"])
+    if any(n in _UNOFFERED_FLOW_MODELS for n in names):
+        return False
+    return True
+
+
 def extract_model_ids(models_raw: Any) -> dict[str, list[dict[str, Any]]]:
-    """从上游 gflow_list_models 结果中提取规范的 OpenAI 渠道模型 ID 清单。"""
+    """从上游 gflow_list_models 结果中提取规范的 Flow 可用 OpenAI 渠道模型 ID 清单。"""
     image_list: list[dict[str, Any]] = []
     video_list: list[dict[str, Any]] = []
     if isinstance(models_raw, dict):
         for item in (models_raw.get("image") or {}).get("models") or []:
-            if not isinstance(item, dict):
+            if not isinstance(item, dict) or not _is_flow_model_usable(item):
                 continue
             aliases = item.get("aliases") if isinstance(item.get("aliases"), list) else []
             canonical = str(aliases[0]) if aliases else str(item.get("name") or "")
@@ -51,7 +78,7 @@ def extract_model_ids(models_raw: Any) -> dict[str, list[dict[str, Any]]]:
                     }
                 )
         for item in (models_raw.get("video") or {}).get("models") or []:
-            if not isinstance(item, dict):
+            if not isinstance(item, dict) or not _is_flow_model_usable(item):
                 continue
             aliases = item.get("aliases") if isinstance(item.get("aliases"), list) else []
             canonical = str(aliases[0]) if aliases else str(item.get("name") or "")

@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from ..config import settings
-from . import cli_ops
+from . import cli_ops, media
 from .mcp_client import UpstreamError, mcp_client
 
 logger = logging.getLogger(__name__)
@@ -246,6 +246,7 @@ class AccountPool:
             try:
                 result = await call_fn(tool, call_args)
                 await self.record_success(profile)
+                result = await media.rename_generated_outputs(tool, call_args, result)
                 return result, profile
             except Exception as exc:
                 err_text = str(exc)
@@ -283,6 +284,7 @@ class AccountPool:
                     try:
                         result = await call_fn(tool, call_args)
                         await self.record_success(profile)
+                        result = await media.rename_generated_outputs(tool, call_args, result)
                         return result, profile
                     except Exception as retry_exc:
                         retry_text = str(retry_exc)

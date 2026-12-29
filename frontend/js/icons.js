@@ -31,12 +31,14 @@ export const ICONS = {
 };
 
 export function icon(name) {
-  return ICONS[name] || "";
+  const raw = ICONS[name] || "";
+  if (!raw) return "";
+  return raw.replace("<svg ", '<svg width="16" height="16" aria-hidden="true" ');
 }
 
 export function hydrateIcons(root = document) {
   root.querySelectorAll("[data-icon]").forEach((el) => {
     const key = el.getAttribute("data-icon");
-    if (key && ICONS[key]) el.innerHTML = ICONS[key];
+    if (key && ICONS[key]) el.innerHTML = icon(key);
   });
 }

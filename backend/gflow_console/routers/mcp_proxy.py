@@ -18,6 +18,7 @@ from fastapi.responses import JSONResponse
 
 from .. import __version__
 from ..config import settings
+from ..services import media
 from ..services.account_pool import account_pool
 from ..services.mcp_client import UpstreamError, mcp_client
 
@@ -125,6 +126,7 @@ async def mcp_streamable_http(request: Request) -> Response:
                 )
             else:
                 data = await mcp_client.call_tool(tool_name, args)
+                data = await media.rename_generated_outputs(tool_name, args, data)
 
             text = data if isinstance(data, str) else json.dumps(data, ensure_ascii=False)
             result_obj: dict[str, Any] = {

@@ -35,9 +35,22 @@ async def profiles(refresh: bool = Query(default=False)) -> dict[str, Any]:
                 "disabled_reason": st.get("disabled_reason", ""),
                 "disabled_at": st.get("disabled_at"),
                 "pool_last_used_at": st.get("last_used_at"),
+                "last_error": st.get("last_error", ""),
             }
         )
     return {"profiles": enriched, "cached_at": snap.get("cached_at")}
+
+
+@router.post("/profiles/enable-all")
+async def enable_all_profiles() -> dict[str, Any]:
+    names = await account_pool.list_available_profile_names()
+    states = await account_pool.get_states(names)
+    re_enabled: list[str] = []
+    for name in names:
+        if not states.get(name, {}).get("enabled", True):
+            await account_pool.set_enabled(name, True)
+            re_enabled.append(name)
+    return {"ok": True, "enabled": re_enabled, "count": len(re_enabled)}
 
 
 @router.patch("/profiles/{name}/toggle")

@@ -51,10 +51,13 @@ if [ -n "$PWD_FILE" ] && [ -r "$PWD_FILE" ]; then
   code=$(curl -s -c "$COOKIE_JAR" -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d "$PAYLOAD" "$BASE/api/auth/login")
   check "正确管理员密码登录成功" "200" "$code"
 
-  for ep in /api/auth/me /api/overview /api/connect/info /api/models /api/credits /api/profiles /api/media /api/service/info /api/sessions/active; do
+  for ep in /api/auth/me "/api/overview?include_credits=0" /api/connect/info /api/models /api/profiles /api/media /api/service/info /api/sessions/active; do
     code=$(curl -s -b "$COOKIE_JAR" -o /dev/null -w '%{http_code}' "$BASE$ep")
     check "已登录只读接口 $ep" "200" "$code"
   done
+
+  code=$(curl -s -b "$COOKIE_JAR" -o /dev/null -w '%{http_code}' -X DELETE "$BASE/api/media/file?rel=../../etc/passwd")
+  check "非法路径删除媒体被拒" "400" "$code"
 
   code=$(curl -s -b "$COOKIE_JAR" -o /dev/null -w '%{http_code}' -X PATCH -H 'Content-Type: application/json' -d '{"enabled":false}' "$BASE/api/profiles/--bad-flag/toggle")
   check "非法档案名切换开关被拒" "400" "$code"

@@ -66,6 +66,7 @@ class Settings:
         self.max_upload_bytes = _get_int("MAX_UPLOAD_MB", 32, minimum=1) * 1024 * 1024
         self.tools_cache_ttl_sec = _get_int("TOOLS_CACHE_TTL_SEC", 300, minimum=10)
         self.profiles_cache_ttl_sec = _get_int("PROFILES_CACHE_TTL_SEC", 20, minimum=5)
+        self.credits_cache_ttl_sec = _get_int("CREDITS_CACHE_TTL_SEC", 120, minimum=15)
 
     def require(self) -> list[str]:
         missing: list[str] = []
